@@ -45,7 +45,7 @@ public class CategoryController {
     }
 
 
-    @GetMapping("/")
+    @GetMapping
     @PreAuthorize("hasAnyRole('CUSTOMER','ADMIN')")
     public ApiResponse<PageResponse<Category>> list(
             @RequestParam(defaultValue = "0") int pageIndex,
@@ -66,7 +66,7 @@ public class CategoryController {
     }
 
     @GetMapping("/{id}")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAnyRole('CUSTOMER','ADMIN')")
     public ApiResponse<CategoryResponse> get(@PathVariable Long id) {
         return ApiResponse.ok(categoryService.getById(id));
     }

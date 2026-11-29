@@ -78,6 +78,12 @@ public interface CategoryRepository extends JpaRepository<Category, Long> {
         """)
     Optional<Category> findByIdWithDepartmentAndSubcategories(@Param("id") Long id);
 
+    @EntityGraph(attributePaths = {"subcategories"})
+    List<Category> findByDepartment_IdAndStatusOrderByIdAsc(
+            Long departmentId,
+            String status
+    );
+
     List<Category> findByStatusOrderByCategoryNameAsc(String status);
 
     List<Category> findByDepartmentIdAndStatus(Long departmentId, String status);

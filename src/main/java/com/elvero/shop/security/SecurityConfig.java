@@ -79,6 +79,11 @@ public class SecurityConfig {
 
                         // Admin area
                         .requestMatchers(HttpMethod.GET,BASE + "/admin/**").permitAll()
+                        .requestMatchers(
+                                HttpMethod.GET,
+                                BASE + "/departments",
+                                BASE + "/departments/**"
+                        ).permitAll()
                         .requestMatchers(HttpMethod.GET,
                                 BASE + "/categories/**"
                         ).permitAll()

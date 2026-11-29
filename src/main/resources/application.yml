@@ -9,6 +9,10 @@ razorpay:
   webhook:
     secret: ${RAZORPAY_WEBHOOK_SECRET}
 
+  logging:
+    level:
+      org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping: TRACE
+
 spring:
   application:
     name: shop

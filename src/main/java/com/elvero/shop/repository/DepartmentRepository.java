@@ -13,5 +13,8 @@ public interface DepartmentRepository extends JpaRepository<Department, Long> {
 
     List<Department> findByStatusOrderByDepartmentNameAsc(String status);
 
+    List<Department> findByStatusOrderByIdAsc(String status);
+
     List<Department> findAllByOrderByDepartmentNameAsc();
+
 }
