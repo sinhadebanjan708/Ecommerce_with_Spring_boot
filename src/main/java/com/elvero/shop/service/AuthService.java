@@ -363,10 +363,14 @@ public class AuthService {
         Otp otp = otpRepository.findValidForUpdate(email, request.otp(), OTP_LOGIN, LocalDateTime.now())
                 .orElseThrow(() -> ApiException.badRequest("Invalid or expired OTP"));
 
-        List<AddressSummaryDto> addresses = addressRepository.findByUserIdOrdered(user.getId()).stream()
-                .map(AddressSummaryDto::from)
-                .toList();
+//        List<AddressSummaryDto> addresses = addressRepository.findByUserIdOrdered(user.getId()).stream()
+//                .map(AddressSummaryDto::from)
+//                .toList();
+        AddressSummaryDto selectedAddress = null;
 
+        if (user.getSelectedAddress() != null) {
+            selectedAddress = AddressSummaryDto.from(user.getSelectedAddress());
+        }
         List<UserRole> userRoles = userRoleRepository.findWithRoleByUserId(user.getId());
         List<String> roles = userRoles.stream().map(ur -> ur.getRole().getRoleName()).toList();
         if (roles.isEmpty()) {
@@ -399,7 +403,7 @@ public class AuthService {
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("message", "Login successful");
         result.put("user", userView);
-        result.put("addresses", addresses);
+        result.put("addresses", selectedAddress);
         result.put("permissions", List.copyOf(permissions.values()));
         putTokens(result, tokens);
         return result;

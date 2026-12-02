@@ -37,6 +37,9 @@ public class Address extends Timestamped {
     @Column(name = "pincode", length = 20, nullable = false)
     private String pincode;
 
+    @Column(name = "delivery_location_type", length = 20, nullable = false)
+    private String deliveryLocationType;
+
     @Column(name = "is_default", nullable = false)
     private Boolean isDefault = false;
 

@@ -232,4 +232,24 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                 .body(ApiResponse.error("Internal server error", "INTERNAL_ERROR"));
     }
+
+//    @ExceptionHandler(EntityNotFoundException.class)
+//    public ResponseEntity<Map<String, Object>> handleNotFound(
+//            EntityNotFoundException ex
+//    ) {
+//        return buildResponse(HttpStatus.NOT_FOUND, ex.getMessage());
+//    }
+//
+//
+//    private ResponseEntity<Map<String, Object>> buildResponse(
+//            HttpStatus status,
+//            String message
+//    ) {
+//        Map<String, Object> response = new LinkedHashMap<>();
+//
+//        response.put("success", false);
+//        response.put("message", message);
+//
+//        return ResponseEntity.status(status).body(response);
+//    }
 }

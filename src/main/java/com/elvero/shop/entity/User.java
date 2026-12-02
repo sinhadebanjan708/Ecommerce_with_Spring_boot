@@ -42,4 +42,8 @@ public class User extends Timestamped {
 
     @OneToMany(mappedBy = "user")
     private List<UserRole> userRoles = new ArrayList<>();
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "address_id")
+    private Address selectedAddress;
 }
