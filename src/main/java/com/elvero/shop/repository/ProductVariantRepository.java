@@ -4,6 +4,8 @@ import com.elvero.shop.entity.ProductVariant;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
+
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -13,7 +15,76 @@ import org.springframework.data.domain.Pageable;
 
 @Repository
 public interface ProductVariantRepository extends JpaRepository<ProductVariant, Long> {
+    @Query(
+            value = """
+            SELECT pv.id
+            FROM ProductVariant pv
+            JOIN pv.product p
+            WHERE pv.status = 'ACTIVE'
+              AND p.status = 'PUBLISHED'
+              AND p.category.id = :categoryId
+            """,
 
+            countQuery = """
+            SELECT COUNT(pv.id)
+            FROM ProductVariant pv
+            JOIN pv.product p
+            WHERE pv.status = 'ACTIVE'
+              AND p.status = 'PUBLISHED'
+              AND p.category.id = :categoryId
+            """
+    )
+    Page<Long> findVariantIdsByCategory(
+            @Param("categoryId") Long categoryId,
+            Pageable pageable
+    );
+
+
+    // ==========================================
+    // SUBCATEGORY VARIANT IDS
+    // ==========================================
+
+    @Query(
+            value = """
+            SELECT pv.id
+            FROM ProductVariant pv
+            JOIN pv.product p
+            WHERE pv.status = 'ACTIVE'
+              AND p.status = 'PUBLISHED'
+              AND p.subcategory.id = :subcategoryId
+            """,
+
+            countQuery = """
+            SELECT COUNT(pv.id)
+            FROM ProductVariant pv
+            JOIN pv.product p
+            WHERE pv.status = 'ACTIVE'
+              AND p.status = 'PUBLISHED'
+              AND p.subcategory.id = :subcategoryId
+            """
+    )
+    Page<Long> findVariantIdsBySubcategory(
+            @Param("subcategoryId") Long subcategoryId,
+            Pageable pageable
+    );
+
+
+    // ==========================================
+    // FETCH VARIANTS WITH PRODUCT AND IMAGES
+    // ==========================================
+
+    @EntityGraph(attributePaths = {
+            "product",
+            "images"
+    })
+    @Query("""
+        SELECT DISTINCT pv
+        FROM ProductVariant pv
+        WHERE pv.id IN :variantIds
+    """)
+    List<ProductVariant> findVariantsWithProductAndImages(
+            @Param("variantIds") List<Long> variantIds
+    );
     Optional<ProductVariant> findBySku(String sku);
 
     boolean existsBySku(String sku);
