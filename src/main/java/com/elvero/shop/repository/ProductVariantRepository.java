@@ -39,7 +39,18 @@ public interface ProductVariantRepository extends JpaRepository<ProductVariant, 
             Pageable pageable
     );
 
-
+    @Query("""
+        SELECT DISTINCT v
+        FROM ProductVariant v
+        LEFT JOIN FETCH v.product
+        LEFT JOIN FETCH v.images
+        WHERE v.id = :variantId
+        AND v.product.id = :productId
+    """)
+    Optional<ProductVariant> findVariantDetails(
+            @Param("productId") Long productId,
+            @Param("variantId") Long variantId
+    );
     // ==========================================
     // SUBCATEGORY VARIANT IDS
     // ==========================================

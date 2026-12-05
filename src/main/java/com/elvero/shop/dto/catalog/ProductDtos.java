@@ -90,6 +90,7 @@ public final class ProductDtos {
             String sku,
             String size,
             String color,
+            String productVariantName,
             String fit,
             BigDecimal price,
             BigDecimal salePrice,

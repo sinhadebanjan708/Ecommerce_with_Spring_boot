@@ -1,5 +1,6 @@
 package com.elvero.shop.service;
 
+import com.elvero.shop.dto.catalog.ProductDtos;
 import com.elvero.shop.dto.catalog.ProductDtos.*;
 import com.elvero.shop.entity.*;
 import com.elvero.shop.exception.ApiException;
@@ -54,6 +55,7 @@ public class AdminProductService {
         this.warehouseRepository = warehouseRepository;
         this.fileStorageService = fileStorageService;
     }
+
 
     @Transactional
     public ProductResponse createProduct(CreateProductRequest req, Long adminId, MultipartFile image) {
@@ -140,6 +142,28 @@ public class AdminProductService {
         );
     }
 
+    @Transactional(readOnly = true)
+    public VariantResponse getProductVariantById(
+            Long productId,
+            Long variantId
+    ) {
+
+        // Check whether product exists
+        if (!productRepository.existsById(productId)) {
+            throw new RuntimeException(
+                    "Product not found with ID: " + productId
+            );
+        }
+
+        // Fetch variant belonging to this product
+        ProductVariant variant = variantRepository
+                .findVariantDetails(productId, variantId)
+                .orElseThrow(() -> new RuntimeException(
+                        "Product variant not found with ID: " + variantId
+                ));
+
+        return toVariantResponse(variant);
+    }
 
     @Transactional(readOnly = true)
     public ProductResponse getById(Long productId) {
@@ -267,23 +291,23 @@ public class AdminProductService {
 //                .toList();
 //    }
 
-    @Transactional(readOnly = true)
-    public VariantResponse getProductVariantById(
-            Long productId,
-            Long variantId) {
-
-        ProductVariant variant = variantRepository.findById(variantId)
-                .orElseThrow(() ->
-                        ApiException.notFound("Product variant not found")
-                );
-
-        // Ensure the variant belongs to the requested product
-        if (!variant.getProduct().getId().equals(productId)) {
-            throw ApiException.notFound("Product variant not found");
-        }
-
-        return toVariantResponse(variant);
-    }
+//    @Transactional(readOnly = true)
+//    public VariantResponse getProductVariantById(
+//            Long productId,
+//            Long variantId) {
+//
+//        ProductVariant variant = variantRepository.findById(variantId)
+//                .orElseThrow(() ->
+//                        ApiException.notFound("Product variant not found")
+//                );
+//
+//        // Ensure the variant belongs to the requested product
+//        if (!variant.getProduct().getId().equals(productId)) {
+//            throw ApiException.notFound("Product variant not found");
+//        }
+//
+//        return toVariantResponse(variant);
+//    }
     @Transactional
     public VariantResponse createVariant(Long productId, CreateVariantRequest req, Long adminId, List<MultipartFile> images) {
         Product product = productRepository.findById(productId)
@@ -865,7 +889,7 @@ public class AdminProductService {
         return new VariantResponse(
                 v.getId(),
                 v.getProduct() != null ? v.getProduct().getId() : null,
-                v.getSku(), v.getSize(), v.getColor(), v.getFit(),
+                v.getSku(), v.getSize(), v.getColor(), v.getProductVariantName(), v.getFit(),
                 v.getPrice(), v.getSalePrice(), v.getStatus(), v.getSellerType(),
                 v.getDeliveryDate(), imgs, invs);
     }

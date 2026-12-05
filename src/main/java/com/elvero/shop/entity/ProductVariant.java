@@ -34,6 +34,9 @@ public class ProductVariant extends Timestamped {
     @Column(name = "color", length = 50)
     private String color;
 
+    @Column(name = "product_variant_name", length = 50)
+    private String productVariantName;
+
     @Column(name = "fit", length = 50)
     private String fit;
 

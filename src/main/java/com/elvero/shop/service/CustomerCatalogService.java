@@ -175,7 +175,7 @@ public class CustomerCatalogService {
         return new VariantResponse(
                 v.getId(),
                 v.getProduct() != null ? v.getProduct().getId() : null,
-                v.getSku(), v.getSize(), v.getColor(), v.getFit(),
+                v.getSku(), v.getSize(), v.getColor(),v.getProductVariantName(), v.getFit(),
                 v.getPrice(), v.getSalePrice(), v.getStatus(), v.getSellerType(),
                 v.getDeliveryDate(), imgs, invs);
     }

@@ -19,6 +19,10 @@ public interface WishlistItemRepository extends JpaRepository<WishlistItem, Long
             Long wishlistId
     );
 
+    boolean existsByWishlist_IdAndVariant_Id(
+            Long wishlistId,
+            Long variantId
+    );
     Optional<WishlistItem> findByWishlist_IdAndVariant_Id(
             Long wishlistId,
             Long variantId

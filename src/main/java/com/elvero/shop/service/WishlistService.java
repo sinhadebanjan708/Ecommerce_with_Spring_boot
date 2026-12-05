@@ -106,23 +106,25 @@ public class WishlistService {
     // -----------------------------------
     // ADD TO WISHLIST
     // -----------------------------------
-
     @Transactional
     public WishlistMessageResponse addToWishlist(
             Long userId,
-            Long variantId) {
+            Long variantId
+    ) {
 
+        // 1. Validate product variant
         ProductVariant variant = productVariantRepository
-                .findByIdAndStatus(variantId, ACTIVE)
+                .findByIdAndStatus(variantId, "ACTIVE")
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND,
                         "Product variant not available"
                 ));
 
+        // 2. Validate parent product
         Product product = variant.getProduct();
 
         if (product == null ||
-                !PUBLISHED.equalsIgnoreCase(product.getStatus())) {
+                !"PUBLISHED".equalsIgnoreCase(product.getStatus())) {
 
             throw new ResponseStatusException(
                     HttpStatus.NOT_FOUND,
@@ -130,15 +132,16 @@ public class WishlistService {
             );
         }
 
+        // 3. Resolve or create user's wishlist
         Wishlist wishlist = findOrCreateWishlist(userId);
 
+        // 4. Check duplicate variant
         boolean alreadyExists =
                 wishlistItemRepository
-                        .findByWishlist_IdAndVariant_Id(
+                        .existsByWishlist_IdAndVariant_Id(
                                 wishlist.getId(),
                                 variantId
-                        )
-                        .isPresent();
+                        );
 
         if (alreadyExists) {
             return new WishlistMessageResponse(
@@ -146,6 +149,7 @@ public class WishlistService {
             );
         }
 
+        // 5. Insert wishlist item
         WishlistItem item = new WishlistItem();
         item.setWishlist(wishlist);
         item.setVariant(variant);
@@ -156,6 +160,55 @@ public class WishlistService {
                 "Product added to wishlist successfully"
         );
     }
+//    @Transactional
+//    public WishlistMessageResponse addToWishlist(
+//            Long userId,
+//            Long variantId) {
+//
+//        ProductVariant variant = productVariantRepository
+//                .findByIdAndStatus(variantId, ACTIVE)
+//                .orElseThrow(() -> new ResponseStatusException(
+//                        HttpStatus.NOT_FOUND,
+//                        "Product variant not available"
+//                ));
+//
+//        Product product = variant.getProduct();
+//
+//        if (product == null ||
+//                !PUBLISHED.equalsIgnoreCase(product.getStatus())) {
+//
+//            throw new ResponseStatusException(
+//                    HttpStatus.NOT_FOUND,
+//                    "Product is not available"
+//            );
+//        }
+//
+//        Wishlist wishlist = findOrCreateWishlist(userId);
+//
+//        boolean alreadyExists =
+//                wishlistItemRepository
+//                        .findByWishlist_IdAndVariant_Id(
+//                                wishlist.getId(),
+//                                variantId
+//                        )
+//                        .isPresent();
+//
+//        if (alreadyExists) {
+//            return new WishlistMessageResponse(
+//                    "Product already exists in wishlist"
+//            );
+//        }
+//
+//        WishlistItem item = new WishlistItem();
+//        item.setWishlist(wishlist);
+//        item.setVariant(variant);
+//
+//        wishlistItemRepository.save(item);
+//
+//        return new WishlistMessageResponse(
+//                "Product added to wishlist successfully"
+//        );
+//    }
 
     // -----------------------------------
     // REMOVE WISHLIST ITEM
