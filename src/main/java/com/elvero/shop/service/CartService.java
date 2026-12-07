@@ -8,8 +8,10 @@ import com.elvero.shop.repository.*;
 import java.math.BigDecimal;
 import java.util.List;
 
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class CartService {
@@ -19,40 +21,69 @@ public class CartService {
     private final ProductVariantRepository variantRepository;
     private final InventoryRepository inventoryRepository;
     private final UserRepository userRepository;
+    private final AddressRepository addressRepository;
 
     public CartService(
             CartRepository cartRepository,
             CartItemRepository cartItemRepository,
             ProductVariantRepository variantRepository,
             InventoryRepository inventoryRepository,
-            UserRepository userRepository
+            UserRepository userRepository,
+            AddressRepository addressRepository
     ) {
         this.cartRepository = cartRepository;
         this.cartItemRepository = cartItemRepository;
         this.variantRepository = variantRepository;
         this.inventoryRepository = inventoryRepository;
         this.userRepository = userRepository;
+        this.addressRepository = addressRepository;
     }
 
     // --------------------------------------------------
     // GET OR CREATE ACTIVE CART
     // --------------------------------------------------
 
-    private Cart getOrCreateCart(Long userId) {
+//    private Cart getOrCreateCart(Long userId) {
+//
+//        return cartRepository
+//                .findFirstByUser_IdAndStatusOrderByIdDesc(
+//                        userId, "active"
+//                )
+//                .orElseGet(() -> {
+//                    Cart cart = new Cart();
+//                    cart.setUser(userRepository.getReferenceById(userId));
+//                    cart.setStatus("active");
+//
+//                    return cartRepository.save(cart);
+//                });
+//    }
+private Cart getOrCreateCart(Long userId) {
 
-        return cartRepository
-                .findFirstByUser_IdAndStatusOrderByIdDesc(
-                        userId, "active"
-                )
-                .orElseGet(() -> {
-                    Cart cart = new Cart();
-                    cart.setUser(userRepository.getReferenceById(userId));
-                    cart.setStatus("active");
+    Address defaultAddress = addressRepository
+            .findFirstByUser_IdAndIsDefaultTrue(userId)
+            .orElseThrow(() -> new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Please select a default delivery address"
+            ));
 
-                    return cartRepository.save(cart);
-                });
-    }
+    return cartRepository
+            .findFirstByUser_IdAndStatusOrderByIdDesc(
+                    userId, "active"
+            )
+            .map(cart -> {
+                cart.setSelectedAddress(defaultAddress);
+                return cartRepository.save(cart);
+            })
+            .orElseGet(() -> {
 
+                Cart cart = new Cart();
+                cart.setUser(userRepository.getReferenceById(userId));
+                cart.setStatus("active");
+                cart.setSelectedAddress(defaultAddress);
+
+                return cartRepository.save(cart);
+            });
+}
     // --------------------------------------------------
     // GET CART
     // --------------------------------------------------
@@ -101,8 +132,9 @@ public class CartService {
     // ADD TO CART
     // --------------------------------------------------
 
+
     @Transactional
-        public CartItemMutationResponse addToCart(
+    public CartItemMutationResponse addToCart(
             Long userId,
             AddCartItemRequest request
     ) {
@@ -139,14 +171,37 @@ public class CartService {
         Cart cart = cartRepository
                 .findActiveCartForUpdate(userId)
                 .orElseGet(() -> {
+
+                    Address defaultAddress = addressRepository
+                            .findFirstByUser_IdAndIsDefaultTrue(userId)
+                            .orElseThrow(() -> new ResponseStatusException(
+                                    HttpStatus.BAD_REQUEST,
+                                    "Please select a default delivery address"
+                            ));
+
                     Cart newCart = new Cart();
-                    newCart.setUser(
-                            userRepository.getReferenceById(userId)
-                    );
+                    newCart.setUser(userRepository.getReferenceById(userId));
                     newCart.setStatus("active");
+
+                    // Pass Address entity, not AddressRepository
+                    newCart.setSelectedAddress(defaultAddress);
 
                     return cartRepository.save(newCart);
                 });
+
+        // Ensure existing cart also has a selected address
+        if (cart.getSelectedAddress() == null) {
+            Cart newCart = new Cart();
+            Address defaultAddress = addressRepository
+                    .findFirstByUser_IdAndIsDefaultTrue(userId)
+                    .orElseThrow(() -> new ResponseStatusException(
+                            HttpStatus.BAD_REQUEST,
+                            "Please select a default delivery address"
+                    ));
+
+            newCart.setSelectedAddress(defaultAddress);
+            cartRepository.save(cart);
+        }
 
         // Check whether this variant already exists
         CartItem cartItem = cartItemRepository
@@ -173,8 +228,6 @@ public class CartService {
             cartItem.setCart(cart);
             cartItem.setVariant(variant);
             cartItem.setQuantity(quantity);
-
-            // CartItem.size is non-null in your Java entity.
             cartItem.setSize(variant.getSize());
         }
 
@@ -191,6 +244,7 @@ public class CartService {
                 )
         );
     }
+
 
     // --------------------------------------------------
     // UPDATE CART ITEM

@@ -90,16 +90,16 @@ public class CheckoutService {
                 );
 
         // 2. Validate selected delivery address.
-        Long selectedAddressId = cart.getSelectedAddressId();
+        Address selectedAddress = cart.getSelectedAddress();
 
-        if (selectedAddressId == null) {
+        if (selectedAddress == null || selectedAddress.getId() == null) {
             throw ApiException.badRequest(
                     "Please select a delivery address"
             );
         }
 
         Address address = addressRepository
-                .findByIdAndUser_Id(selectedAddressId, userId)
+                .findByIdAndUser_Id(selectedAddress.getId(), userId)
                 .orElseThrow(() ->
                         ApiException.badRequest(
                                 "Selected delivery address not found"
@@ -422,11 +422,11 @@ public class CheckoutService {
         // Fetch selected address only if it belongs to this user.
         AddressData selectedAddress = null;
 
-        if (cart.getSelectedAddressId() != null) {
+        if (cart.getSelectedAddress() != null) {
 
             selectedAddress = addressRepository
                     .findByIdAndUser_Id(
-                            cart.getSelectedAddressId(),
+                            cart.getSelectedAddress().getId(),
                             userId
                     )
                     .map(this::mapAddress)
@@ -482,7 +482,7 @@ public class CheckoutService {
                         )
                 );
 
-        cart.setSelectedAddressId(address.getId());
+        cart.setSelectedAddress(address);
 
         cartRepository.save(cart);
 

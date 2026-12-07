@@ -39,6 +39,7 @@ public interface AddressRepository extends JpaRepository<Address, Long> {
 
     // Find the oldest remaining address
     Optional<Address> findFirstByUser_IdOrderByCreatedAtAsc(Long userId);
+    Optional<Address> findFirstByUser_IdAndIsDefaultTrue(Long userId);
 
     // Reset all default addresses for a customer
     @org.springframework.data.jpa.repository.Modifying

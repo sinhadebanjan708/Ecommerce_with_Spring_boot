@@ -27,7 +27,7 @@ public class WishlistDtos {
 
     public record WishlistItemResponse(
             Long id,
-
+            String productVariantName,
             @JsonProperty("variant_id")
             Long variantId,
 

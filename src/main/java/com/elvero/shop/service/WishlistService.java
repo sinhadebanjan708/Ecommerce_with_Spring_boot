@@ -382,9 +382,11 @@ public class WishlistService {
 
         return new WishlistItemResponse(
                 item.getId(),
+                variant.getProductVariantName(),
                 variant.getId(),
                 productResponse,
                 variantResponse
+
         );
     }
 
