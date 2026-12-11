@@ -139,7 +139,16 @@ public interface ProductVariantRepository extends JpaRepository<ProductVariant, 
             @Param("categoryId") Long categoryId,
             @Param("subcategoryId") Long subcategoryId);
 
-
+    @Query("""
+    SELECT pv.id
+    FROM ProductVariant pv
+    WHERE pv.product.id = :productId
+    ORDER BY pv.id DESC
+""")
+    Page<Long> findVariantIdsByProduct(
+            @Param("productId") Long productId,
+            Pageable pageable
+    );
     @Query("""
     SELECT v FROM ProductVariant v
     WHERE v.product.id = :productId

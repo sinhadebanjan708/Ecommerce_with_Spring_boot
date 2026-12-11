@@ -22,6 +22,33 @@ public class CustomerProductController {
     // GET PRODUCT VARIANTS BY CATEGORY
     // ==========================================
 
+    @GetMapping("/{productId}/variants")
+    public ResponseEntity<ApiResponse<CustomerProductDTO.CustomerProductVariantsResponse>>
+    getProductVariantsByProduct(
+
+            @PathVariable Long productId,
+
+            @RequestParam(defaultValue = "1") Integer page,
+
+            @RequestParam(defaultValue = "10") Integer limit
+
+    ) {
+
+        CustomerProductDTO.CustomerProductVariantsResponse result =
+                customerProductService.getProductVariantsByProduct(
+                        productId,
+                        page,
+                        limit
+                );
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        "Product variants fetched successfully",
+                        result
+                )
+        );
+    }
+
     @GetMapping("/categories/{categoryId}/variants")
     public ResponseEntity<ApiResponse<CustomerProductDTO.CustomerProductVariantsResponse>>
     getProductVariantsByCategory(

@@ -2,12 +2,10 @@
 package com.elvero.shop.service;
 
 import com.elvero.shop.dto.CustomerProductDTO;
-import com.elvero.shop.entity.Category;
-import com.elvero.shop.entity.Subcategory;
-import com.elvero.shop.entity.ProductVariant;
-import com.elvero.shop.entity.ProductVariantImage;
+import com.elvero.shop.entity.*;
 
 import com.elvero.shop.repository.CategoryRepository;
+import com.elvero.shop.repository.ProductRepository;
 import com.elvero.shop.repository.SubcategoryRepository;
 import com.elvero.shop.repository.ProductVariantRepository;
 
@@ -44,6 +42,8 @@ public class CustomerProductService {
 
     private final SubcategoryRepository subcategoryRepository;
 
+    private  final ProductRepository productRepository;
+
 
     // ==========================================
     // GET VARIANTS BY CATEGORY
@@ -78,6 +78,31 @@ public class CustomerProductService {
     // ==========================================
     // GET VARIANTS BY SUBCATEGORY
     // ==========================================
+
+    public CustomerProductDTO.CustomerProductVariantsResponse getProductVariantsByProduct(
+            Long productId,
+            Integer page,
+            Integer limit
+    ) {
+
+        Product product = productRepository.findById(productId)
+                .orElseThrow(() ->
+                        new ResponseStatusException(
+                                HttpStatus.NOT_FOUND,
+                                "Product not found"
+                        )
+                );
+
+        Pageable pageable = createPageable(page, limit);
+
+        Page<Long> variantIdPage =
+                productVariantRepository.findVariantIdsByProduct(
+                        product.getId(),
+                        pageable
+                );
+
+        return buildVariantsResponse(variantIdPage);
+    }
 
     public CustomerProductDTO.CustomerProductVariantsResponse getProductVariantsBySubcategory(
             Long subcategoryId,
