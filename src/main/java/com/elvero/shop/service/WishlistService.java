@@ -89,6 +89,31 @@ public class WishlistService {
         );
     }
 
+    @Transactional(readOnly = true)
+    public WishlistResponse getGuestWishlist(String guestId) {
+
+        Wishlist wishlist = wishlistRepository
+                .findByGuestIdAndStatus(guestId, "active")
+                .orElse(null);
+
+        if (wishlist == null) {
+            return new WishlistResponse(null, 0, List.of());
+        }
+
+        List<WishlistItemResponse> items =
+                wishlistItemRepository
+                        .findByWishlist_IdOrderByCreatedAtDesc(wishlist.getId())
+                        .stream()
+                        .map(this::mapWishlistItem)
+                        .toList();
+
+        return new WishlistResponse(
+                wishlist.getId(),
+                items.size(),
+                items
+        );
+    }
+
     // -----------------------------------
     // CREATE WISHLIST
     // -----------------------------------
@@ -160,6 +185,74 @@ public class WishlistService {
                 "Product added to wishlist successfully"
         );
     }
+
+    @Transactional
+    public WishlistMessageResponse addToGuestWishlist(
+            String guestId,
+            Long variantId
+    ) {
+
+        ProductVariant variant = productVariantRepository
+                .findByIdAndStatus(variantId, "ACTIVE")
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Product variant not available"
+                ));
+
+        Product product = variant.getProduct();
+
+        if (product == null ||
+                !"PUBLISHED".equalsIgnoreCase(product.getStatus())) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.NOT_FOUND,
+                    "Product is not available"
+            );
+        }
+
+        Wishlist wishlist = findOrCreateGuestWishlist(guestId);
+
+        boolean alreadyExists =
+                wishlistItemRepository
+                        .existsByWishlist_IdAndVariant_Id(
+                                wishlist.getId(),
+                                variantId
+                        );
+
+        if (alreadyExists) {
+            return new WishlistMessageResponse(
+                    "Product already exists in wishlist"
+            );
+        }
+
+        WishlistItem item = new WishlistItem();
+        item.setWishlist(wishlist);
+        item.setVariant(variant);
+
+        wishlistItemRepository.save(item);
+
+        return new WishlistMessageResponse(
+                "Product added to wishlist successfully"
+        );
+    }
+
+    private Wishlist findOrCreateGuestWishlist(String guestId) {
+
+        return wishlistRepository
+                .findByGuestIdAndStatus(guestId, "ACTIVE")
+                .orElseGet(() -> {
+
+                    Wishlist wishlist = new Wishlist();
+
+                    wishlist.setUser(null);
+                    wishlist.setGuestId(guestId);
+                    wishlist.setStatus("ACTIVE");
+
+                    return wishlistRepository.save(wishlist);
+                });
+    }
+
+
 //    @Transactional
 //    public WishlistMessageResponse addToWishlist(
 //            Long userId,
@@ -235,6 +328,32 @@ public class WishlistService {
         );
     }
 
+    @Transactional
+    public WishlistMessageResponse removeGuestWishlistItem(
+            String guestId,
+            Long itemId) {
+
+        Wishlist wishlist = wishlistRepository
+                .findByGuestIdAndStatus(guestId, "active")
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Wishlist not found"
+                ));
+
+        WishlistItem item = wishlistItemRepository
+                .findByIdAndWishlist_Id(itemId, wishlist.getId())
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Wishlist item not found"
+                ));
+
+        wishlistItemRepository.delete(item);
+
+        return new WishlistMessageResponse(
+                "Wishlist item removed successfully"
+        );
+    }
+
     // -----------------------------------
     // CLEAR WISHLIST
     // -----------------------------------
@@ -250,7 +369,25 @@ public class WishlistService {
                 "Wishlist cleared successfully"
         );
     }
+    @Transactional
+    public WishlistMessageResponse clearGuestWishlist(String guestId) {
 
+        Wishlist wishlist = wishlistRepository
+                .findByGuestIdAndStatus(guestId, "active")
+                .orElse(null);
+
+        if (wishlist == null) {
+            return new WishlistMessageResponse(
+                    "Wishlist is already empty"
+            );
+        }
+
+        wishlistItemRepository.deleteByWishlist_Id(wishlist.getId());
+
+        return new WishlistMessageResponse(
+                "Wishlist cleared successfully"
+        );
+    }
     // -----------------------------------
     // MOVE WISHLIST ITEM TO CART
     // -----------------------------------
@@ -293,6 +430,40 @@ public class WishlistService {
                 "Wishlist item moved to cart successfully"
         );
     }
+
+    @Transactional
+    public WishlistMessageResponse moveGuestItemToCart(
+            String guestId,
+            Long itemId) {
+
+        Wishlist wishlist = wishlistRepository
+                .findByGuestIdAndStatus(guestId, "active")
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Guest wishlist not found"
+                ));
+
+        WishlistItem wishlistItem = wishlistItemRepository
+                .findByIdAndWishlist_Id(itemId, wishlist.getId())
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Wishlist item not found"
+                ));
+
+        Long variantId = wishlistItem.getVariant().getId();
+
+        CartDtos.AddCartItemRequest cartRequest =
+                new CartDtos.AddCartItemRequest(variantId, 1);
+
+        cartService.addGuestToCart(guestId, cartRequest);
+
+        wishlistItemRepository.delete(wishlistItem);
+
+        return new WishlistMessageResponse(
+                "Wishlist item moved to cart successfully"
+        );
+    }
+
 
 
     @Transactional

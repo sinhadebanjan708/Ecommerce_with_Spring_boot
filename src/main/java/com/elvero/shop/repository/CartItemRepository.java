@@ -112,6 +112,18 @@ public interface CartItemRepository
             @Param("cartId") Long cartId
     );
 
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("""
+    SELECT ci
+    FROM CartItem ci
+    WHERE ci.cart.id = :cartId
+      AND ci.variant.id = :variantId
+    """)
+    Optional<CartItem> findByCartAndVariantForUpdate(
+            @Param("cartId") Long cartId,
+            @Param("variantId") Long variantId
+    );
+
     List<CartItem> findAllByCart_Id(Long cartId);
 
     void deleteByIdAndCart_Id(Long itemId, Long cartId);

@@ -44,6 +44,13 @@ public class SecurityConfig {
                         // Auth
                         .requestMatchers(BASE + "/auth/my-addresses", BASE + "/auth/password-set").authenticated()
                         .requestMatchers(BASE + "/auth/**").permitAll()
+                        // Public customer product browsing APIs
+                        .requestMatchers(
+                                HttpMethod.GET,
+                                BASE + "/customer/products/**"
+                        ).permitAll()
+
+// Public subcategory browsing APIs
 
                         // Razorpay webhook
                         .requestMatchers(HttpMethod.POST, BASE + "/payments/webhook").permitAll()
@@ -71,12 +78,50 @@ public class SecurityConfig {
                                 BASE + "/products/*/recommendations"
                         ).permitAll()
 
-                        // Public subcategory lookups used by storefront
+                        .requestMatchers(
+                                HttpMethod.POST,
+                                BASE + "/customer/checkout"
+                        ).hasRole("CUSTOMER")
+                        // Cart APIs: guest and authenticated access
+                        .requestMatchers(
+                                HttpMethod.GET,
+                                BASE +
+                                "/customer/cart",
+                                BASE + "/customer/cart/**"
+                        ).permitAll()
+                        .requestMatchers(
+                                HttpMethod.DELETE,
+                                BASE +
+                                        "/customer/cart",
+                                BASE + "/customer/cart/**"
+                        ).permitAll()
+                        // Guest + authenticated customer wishlist APIs
                         .requestMatchers(HttpMethod.GET,
-                                BASE + "/sub-categories/category/**",
-                                BASE + "/sub-categories/*"
+                                BASE + "/customer/wishlist"
+                        ).permitAll()
+                        .requestMatchers(HttpMethod.POST,
+                                BASE + "/customer/wishlist/**"
+                        ).permitAll()
+                        .requestMatchers(HttpMethod.DELETE,
+                                BASE + "/customer/wishlist/**"
                         ).permitAll()
 
+                        .requestMatchers(
+                                HttpMethod.GET,
+                                BASE + "/sub-categories",
+                                BASE + "/sub-categories/",
+                                BASE + "/sub-categories/**"
+                        ).permitAll()
+                        // Public subcategory lookups used by storefront
+//                        .requestMatchers(HttpMethod.GET,
+//                                BASE + "/sub-categories/category/**",
+//                                BASE + "/sub-categories/*"
+//                        ).permitAll()
+//                        .requestMatchers(
+//                                HttpMethod.GET,
+//                                BASE + "/sub-categories",
+//                                BASE + "/sub-categories/**"
+//                        ).permitAll()
                         // Admin area
                         .requestMatchers(HttpMethod.GET,BASE + "/admin/**").permitAll()
                         .requestMatchers(

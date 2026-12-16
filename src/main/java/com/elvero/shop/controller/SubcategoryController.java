@@ -44,7 +44,7 @@ public class SubcategoryController {
     }
 
     @GetMapping("/")
-    @PreAuthorize("hasAnyRole('CUSTOMER', 'ADMIN')")
+//    @PreAuthorize("hasAnyRole('CUSTOMER', 'ADMIN')")
     public ApiResponse<Page<SubcategoryResponse>> list(
             @RequestParam(defaultValue = "0") int pageIndex,
             @RequestParam(defaultValue = "10") int pageSize,

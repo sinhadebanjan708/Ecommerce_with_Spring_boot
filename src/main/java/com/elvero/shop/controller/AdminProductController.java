@@ -22,7 +22,7 @@ import org.slf4j.LoggerFactory;
 
 @RestController
 @RequestMapping("/api/ecommerce/admin")
-@PreAuthorize("hasRole('ADMIN')")
+//@PreAuthorize("hasRole('ADMIN')")
 public class AdminProductController {
 
     private final AdminProductService service;
@@ -50,7 +50,7 @@ public class AdminProductController {
     }
 
     @GetMapping("/products")
-    @PreAuthorize("hasAnyRole('CUSTOMER', 'ADMIN')")
+//    @PreAuthorize("hasAnyRole('CUSTOMER', 'ADMIN')")
     public ApiResponse<Map<String, Object>> list(
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "20") int limit,
@@ -102,7 +102,7 @@ public class AdminProductController {
     }
 
     @GetMapping("/products/{productId}/variants")
-    @PreAuthorize("hasAnyRole('CUSTOMER', 'ADMIN')")
+//    @PreAuthorize("hasAnyRole('CUSTOMER', 'ADMIN')")
     public ApiResponse<VariantPageResponse> getProductVariants(
             @PathVariable Long productId,
             @RequestParam(defaultValue = "0") int page,
@@ -119,7 +119,7 @@ public class AdminProductController {
     }
 
     @GetMapping("/products/{productId}/variants/{variantId}")
-    @PreAuthorize("hasAnyRole('CUSTOMER', 'ADMIN')")
+//    @PreAuthorize("hasAnyRole('CUSTOMER', 'ADMIN')")
     public ApiResponse<VariantResponse> getProductVariantById(
             @PathVariable Long productId,
             @PathVariable Long variantId) {

@@ -21,8 +21,12 @@ public class Cart extends Timestamped {
     private Long id;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "user_id", nullable = false)
+    @JoinColumn(name = "user_id", nullable = true)
     private User user;
+
+    // Guest cart identifier
+    @Column(name = "guest_id", length = 100)
+    private String guestId;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "selected_address_id", nullable = false)

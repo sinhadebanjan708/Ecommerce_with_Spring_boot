@@ -29,4 +29,20 @@ public interface CartRepository extends JpaRepository<Cart, Long> {
             String status
     );
 
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("""
+        SELECT c
+        FROM Cart c
+        WHERE c.guestId = :guestId
+          AND c.status = 'active'
+        """)
+    Optional<Cart> findActiveGuestCartForUpdate(
+            @Param("guestId") String guestId
+    );
+
+    Optional<Cart> findFirstByGuestIdAndStatusOrderByIdDesc(
+            String guestId,
+            String status
+    );
+
 }

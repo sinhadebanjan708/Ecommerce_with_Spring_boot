@@ -41,7 +41,7 @@ public class DepartmentController {
     // ==========================================
 
     @GetMapping("/{departmentId}/categories")
-    @PreAuthorize("hasAnyRole('CUSTOMER', 'ADMIN')")
+//    @PreAuthorize("hasAnyRole('CUSTOMER', 'ADMIN')")
     public ApiResponse<List<CategoryResponse>> getCategoriesByDepartmentId(
             @PathVariable Long departmentId
     ) {

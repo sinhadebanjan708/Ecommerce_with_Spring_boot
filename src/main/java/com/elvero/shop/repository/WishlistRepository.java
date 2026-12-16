@@ -13,4 +13,11 @@ public interface WishlistRepository extends JpaRepository<Wishlist, Long> {
             Long userId,
             String status
     );
+
+    Optional<Wishlist> findByGuestIdAndStatus(
+            String guestId,
+            String status
+    );
+
+
 }
