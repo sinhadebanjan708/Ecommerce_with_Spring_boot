@@ -620,12 +620,234 @@ public class CartService {
     }
 
 
+//    @Transactional
+//    public CartMessageResponse mergeGuestCart(
+//            Long userId,
+//            String guestId
+//    ) {
+//
+//        if (userId == null) {
+//            throw new ResponseStatusException(
+//                    HttpStatus.UNAUTHORIZED,
+//                    "Customer authentication is required"
+//            );
+//        }
+//        System.out.println("merge userId={}" + userId);
+//        if (guestId == null || guestId.isBlank()) {
+//            throw new ResponseStatusException(
+//                    HttpStatus.BAD_REQUEST,
+//                    "Guest ID is required"
+//            );
+//        }
+//
+//        Cart guestCart = cartRepository
+//                .findActiveGuestCartForUpdate(guestId)
+//                .orElse(null);
+//
+//        if (guestCart == null) {
+//            return new CartMessageResponse(
+//                    "No active guest cart found"
+//            );
+//        }
+//
+//        Cart customerCart = cartRepository
+//                .findActiveCartForUpdate(userId)
+//                .orElse(null);
+//
+//
+//        // New customer with no cart: adopt the guest cart row.
+//        if (customerCart == null) {
+//            guestCart.setUser(userRepository.getReferenceById(userId));     // use your entity's setter, e.g. setUser(...)
+//            guestCart.setGuestId(null);      // stop it being found as a guest cart
+//            cartRepository.save(guestCart);
+//
+//            return new CartMessageResponse("Guest cart merged successfully");
+//        }
+//
+//        List<CartItem> guestItems =
+//                cartItemRepository.findAllByCart_Id(
+//                        guestCart.getId()
+//                );
+//
+//        for (CartItem guestItem : guestItems) {
+//            ProductVariant variant = guestItem.getVariant();
+//
+//            if (variant == null || variant.getProduct() == null
+//                    || !"ACTIVE".equalsIgnoreCase(variant.getStatus())
+//                    || !"PUBLISHED".equalsIgnoreCase(variant.getProduct().getStatus())) {
+//                cartItemRepository.delete(guestItem);   // drop it, keep merging
+//                continue;
+//            }
+//
+//            CartItem customerItem = cartItemRepository
+//                    .findByCartAndVariantForUpdate(customerCart.getId(), variant.getId())
+//                    .orElse(null);
+//
+//            int customerQuantity = customerItem == null ? 0 : customerItem.getQuantity();
+//            int finalQuantity = Math.addExact(customerQuantity, guestItem.getQuantity());
+//
+//            try {
+//                validateStock(variant, finalQuantity);
+//            } catch (ResponseStatusException e) {
+//                cartItemRepository.delete(guestItem);   // not enough stock: keep existing quantity
+//                continue;
+//            }
+//
+//            if (customerItem != null) {
+//                customerItem.setQuantity(finalQuantity);
+//                cartItemRepository.save(customerItem);
+//                cartItemRepository.delete(guestItem);
+//            } else {
+//                guestItem.setCart(customerCart);
+//                cartItemRepository.save(guestItem);
+//            }
+//        }
+//        guestCart.setStatus("merged");
+//
+//        cartRepository.save(guestCart);
+//
+//        return new CartMessageResponse(
+//                "Guest cart merged successfully"
+//        );
+//    }
+
+    // --------------------------------------------------
+    // STOCK VALIDATION
+    // --------------------------------------------------
+//    @Transactional
+//    public CartMessageResponse mergeGuestCart(
+//            Long userId,
+//            String guestId,
+//            Long addressId
+//    ) {
+//        if (userId == null) {
+//            throw new ResponseStatusException(
+//                    HttpStatus.UNAUTHORIZED,
+//                    "Customer authentication is required"
+//            );
+//        }
+//
+//        if (guestId == null || guestId.isBlank()) {
+//            throw new ResponseStatusException(
+//                    HttpStatus.BAD_REQUEST,
+//                    "Guest ID is required"
+//            );
+//        }
+//
+//        // Find the EXISTING guest cart using X-Guest-Id.
+//        Cart guestCart = cartRepository
+//                .findActiveGuestCartForUpdate(guestId)
+//                .orElseThrow(() -> new ResponseStatusException(
+//                        HttpStatus.NOT_FOUND,
+//                        "No active guest cart found"
+//                ));
+//
+//        // Find an existing customer cart.
+//        Cart customerCart = cartRepository
+//                .findActiveCartForUpdate(userId)
+//                .orElse(null);
+//
+//        // If the customer has no cart, reuse the guest cart row.
+//        if (customerCart == null) {
+//
+//            guestCart.setUser(userRepository.getReferenceById(userId));
+//            guestCart.setGuestId(null);
+//
+//            if (addressId != null) {
+//                guestCart.setSelectedAddress(
+//                        addressRepository.getReferenceById(addressId)
+//                );
+//            }
+//
+//            // No new Cart object is created.
+//            // Hibernate updates the existing managed entity.
+//            cartRepository.save(guestCart);
+//
+//            System.out.println("Incoming guestId: " + guestId);
+//            System.out.println("Found guestCartId: " + guestCart.getId());
+//            System.out.println("Found guestCartGuestId: " + guestCart.getGuestId());
+//            System.out.println("Found guestCartUserId: " +
+//                    (guestCart.getUser() != null
+//                            ? guestCart.getUser().getId()
+//                            : null));
+//
+//            return new CartMessageResponse(
+//                    "Guest cart merged successfully"
+//            );
+//        }
+//
+//        // If customer already has a cart, merge guest items into it.
+//        List<CartItem> guestItems =
+//                cartItemRepository.findAllByCart_Id(guestCart.getId());
+//
+//        for (CartItem guestItem : guestItems) {
+//
+//            ProductVariant variant = guestItem.getVariant();
+//
+//            if (variant == null
+//                    || variant.getProduct() == null
+//                    || !"ACTIVE".equalsIgnoreCase(variant.getStatus())
+//                    || !"PUBLISHED".equalsIgnoreCase(
+//                    variant.getProduct().getStatus())) {
+//
+//                cartItemRepository.delete(guestItem);
+//                continue;
+//            }
+//
+//            CartItem customerItem = cartItemRepository
+//                    .findByCartAndVariantForUpdate(
+//                            customerCart.getId(),
+//                            variant.getId()
+//                    )
+//                    .orElse(null);
+//
+//            int customerQuantity =
+//                    customerItem == null ? 0 : customerItem.getQuantity();
+//
+//            int finalQuantity = Math.addExact(
+//                    customerQuantity,
+//                    guestItem.getQuantity()
+//            );
+//
+//            try {
+//                validateStock(variant, finalQuantity);
+//            } catch (ResponseStatusException e) {
+//                cartItemRepository.delete(guestItem);
+//                continue;
+//            }
+//
+//            if (customerItem != null) {
+//                customerItem.setQuantity(finalQuantity);
+//                cartItemRepository.save(customerItem);
+//                cartItemRepository.delete(guestItem);
+//            } else {
+//                guestItem.setCart(customerCart);
+//                cartItemRepository.save(guestItem);
+//            }
+//        }
+//
+//        if (addressId != null) {
+//            customerCart.setSelectedAddress(
+//                    addressRepository.getReferenceById(addressId)
+//            );
+//        }
+//
+//        guestCart.setStatus("merged");
+//        cartRepository.save(customerCart);
+//        cartRepository.save(guestCart);
+//
+//        return new CartMessageResponse(
+//                "Guest cart merged successfully"
+//        );
+//    }
     @Transactional
     public CartMessageResponse mergeGuestCart(
             Long userId,
-            String guestId
+            String guestId,
+            Long addressId
     ) {
 
+        // 1. Validate authenticated customer
         if (userId == null) {
             throw new ResponseStatusException(
                     HttpStatus.UNAUTHORIZED,
@@ -633,6 +855,7 @@ public class CartService {
             );
         }
 
+        // 2. Validate guest ID
         if (guestId == null || guestId.isBlank()) {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
@@ -640,44 +863,92 @@ public class CartService {
             );
         }
 
+        // 3. Validate address ownership, if supplied
+        Address selectedAddress = null;
+
+        if (addressId != null) {
+            selectedAddress = addressRepository.findById(addressId)
+                    .orElseThrow(() -> new ResponseStatusException(
+                            HttpStatus.NOT_FOUND,
+                            "Address not found"
+                    ));
+
+            if (selectedAddress.getUser() == null
+                    || !selectedAddress.getUser().getId().equals(userId)) {
+                throw new ResponseStatusException(
+                        HttpStatus.FORBIDDEN,
+                        "This address does not belong to the customer"
+                );
+            }
+        }
+
+        // 4. Find the active guest cart using X-Guest-Id
         Cart guestCart = cartRepository
                 .findActiveGuestCartForUpdate(guestId)
                 .orElse(null);
 
+        // 5. Find the existing customer cart
+        Cart customerCart = cartRepository
+                .findActiveCartForUpdate(userId)
+                .orElse(null);
+
+        // 6. No guest cart exists
+        // Do not create another cart.
         if (guestCart == null) {
+
+            if (customerCart != null && selectedAddress != null) {
+                customerCart.setSelectedAddress(selectedAddress);
+                cartRepository.save(customerCart);
+            }
+
             return new CartMessageResponse(
-                    "No active guest cart found"
+                    "No active guest cart found. Existing customer cart retained."
             );
         }
 
-        Cart customerCart = cartRepository
-                .findActiveCartForUpdate(userId)
-                .orElseGet(() -> getOrCreateCart(userId));
+        // 7. Guest has a cart, but customer has no existing cart.
+        // Adopt the existing guest cart row.
+        if (customerCart == null) {
 
+            guestCart.setUser(
+                    userRepository.getReferenceById(userId)
+            );
+
+            guestCart.setGuestId(null);
+            guestCart.setStatus("ACTIVE");
+
+            if (selectedAddress != null) {
+                guestCart.setSelectedAddress(selectedAddress);
+            }
+
+            cartRepository.save(guestCart);
+
+            return new CartMessageResponse(
+                    "Guest cart successfully transferred to customer"
+            );
+        }
+
+        // 8. Both guest cart and customer cart exist.
+        // Merge guest cart items into the existing customer cart.
         List<CartItem> guestItems =
-                cartItemRepository.findAllByCart_Id(
-                        guestCart.getId()
-                );
+                cartItemRepository.findAllByCart_Id(guestCart.getId());
 
         for (CartItem guestItem : guestItems) {
 
             ProductVariant variant = guestItem.getVariant();
 
-            if (variant == null ||
-                    variant.getProduct() == null ||
-                    !"ACTIVE".equalsIgnoreCase(variant.getStatus()) ||
-                    !"PUBLISHED".equalsIgnoreCase(
-                            variant.getProduct().getStatus()
-                    )) {
+            // 9. Remove unavailable or unpublished products
+            if (variant == null
+                    || variant.getProduct() == null
+                    || !"ACTIVE".equalsIgnoreCase(variant.getStatus())
+                    || !"PUBLISHED".equalsIgnoreCase(
+                    variant.getProduct().getStatus())) {
 
-                throw new ResponseStatusException(
-                        HttpStatus.BAD_REQUEST,
-                        "A product in your guest cart is no longer available"
-                );
+                cartItemRepository.delete(guestItem);
+                continue;
             }
 
-//            ProductVariant variant = guestItem.getVariant();
-
+            // 10. Check whether the same variant exists in customer cart
             CartItem customerItem = cartItemRepository
                     .findByCartAndVariantForUpdate(
                             customerCart.getId(),
@@ -685,40 +956,38 @@ public class CartService {
                     )
                     .orElse(null);
 
-            int guestQuantity = guestItem.getQuantity();
-
-            int customerQuantity = customerItem == null
-                    ? 0
-                    : customerItem.getQuantity();
+            int customerQuantity =
+                    customerItem == null
+                            ? 0
+                            : customerItem.getQuantity();
 
             int finalQuantity;
 
             try {
                 finalQuantity = Math.addExact(
                         customerQuantity,
-                        guestQuantity
+                        guestItem.getQuantity()
                 );
-            } catch (ArithmeticException ex) {
+            } catch (ArithmeticException e) {
                 throw new ResponseStatusException(
                         HttpStatus.BAD_REQUEST,
                         "Cart quantity exceeds the allowed limit"
                 );
             }
 
-            if (variant == null ||
-                    !"ACTIVE".equalsIgnoreCase(variant.getStatus()) ||
-                    !"PUBLISHED".equalsIgnoreCase(
-                            variant.getProduct().getStatus()
-                    )) {
+            // 11. Validate available stock
+            try {
+                validateStock(variant, finalQuantity);
 
-                throw new ResponseStatusException(
-                        HttpStatus.BAD_REQUEST,
-                        "A product in your guest cart is no longer available"
-                );
+            } catch (ResponseStatusException e) {
+
+                // Preserve existing customer quantity.
+                // Remove the guest item that cannot be merged.
+                cartItemRepository.delete(guestItem);
+                continue;
             }
 
-            validateStock(variant, finalQuantity);
-
+            // 12. Duplicate variant: update customer quantity
             if (customerItem != null) {
 
                 customerItem.setQuantity(finalQuantity);
@@ -729,13 +998,24 @@ public class CartService {
 
             } else {
 
+                // 13. New variant: move existing guest item
+                // to the existing customer cart.
                 guestItem.setCart(customerCart);
 
                 cartItemRepository.save(guestItem);
             }
         }
 
-        guestCart.setStatus("merged");
+        // 14. Update the customer's selected address, if provided
+        if (selectedAddress != null) {
+            customerCart.setSelectedAddress(selectedAddress);
+        }
+
+        cartRepository.save(customerCart);
+
+        // 15. Mark the old guest cart as merged.
+        // Retain its guest ID for historical tracking.
+        guestCart.setStatus("MERGED");
 
         cartRepository.save(guestCart);
 
@@ -743,10 +1023,6 @@ public class CartService {
                 "Guest cart merged successfully"
         );
     }
-
-    // --------------------------------------------------
-    // STOCK VALIDATION
-    // --------------------------------------------------
 
     private void validateStock(
             ProductVariant variant,

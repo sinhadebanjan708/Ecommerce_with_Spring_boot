@@ -50,13 +50,14 @@ public class CartController {
     @PostMapping("/items")
     public ResponseEntity<?> addItem(
             @AuthenticationPrincipal AuthenticatedUser user,
-            @RequestHeader(value = "X-Guest-ID", required = false)
+            @RequestHeader(value = "X-Guest-Id", required = false)
             String guestId,
             @RequestBody AddCartItemRequest request
     ) {
 
         CartItemMutationResponse response;
-
+        System.out.println("ADD ITEM user=" + user
+                + " guest=" + guestId);
         if (user != null) {
             response = cartService.addToCart(
                     user.userId(),
@@ -138,13 +139,15 @@ public class CartController {
     @PreAuthorize("hasRole('CUSTOMER')")
     public ResponseEntity<?> mergeGuestCart(
             @AuthenticationPrincipal AuthenticatedUser user,
-            @RequestHeader("X-Guest-Id") String guestId
+            @RequestHeader("X-Guest-Id") String guestId,
+            @RequestParam(required = false) Long addressId
     ) {
 
         CartMessageResponse response =
                 cartService.mergeGuestCart(
                         user.userId(),
-                        guestId
+                        guestId,
+                        addressId
                 );
 
         return ResponseEntity.ok(

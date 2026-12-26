@@ -23,7 +23,8 @@ public final class CustomerProductDTO {
             String color,
 
             String fit,
-
+            Boolean wishlistSelected,
+            Boolean bagSelected,
             BigDecimal price,
 
             @JsonProperty("sale_price")
@@ -112,9 +113,12 @@ public final class CustomerProductDTO {
 
     public record CustomerProductVariantsResponse(
 
+            Long categoryId,
+            Long subcategoryId,
             List<CustomerProductVariantResponse> variants,
-
-            PaginationResponse pagination
+            int currentPage,
+            int totalPages,
+            long totalElements
 
     ) {
     }

@@ -35,6 +35,8 @@ import java.time.LocalDateTime;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -162,7 +164,7 @@ public class AuthService {
     }
 
     // ------------------------------------------------------------------ registration
-
+    private static final Set<String> LOCATION_TYPES = Set.of("HOME", "OFFICE", "CONCIERGE");
     public Map<String, Object> sendRegisterOtp(SendRegisterOtpRequest request) {
         if (isBlank(request.firstName()) || isBlank(request.lastName()) || isBlank(request.email())) {
             throw ApiException.badRequest("Name and email are required");
@@ -178,7 +180,19 @@ public class AuthService {
         if (line1 == null || city == null || state == null || pincode == null) {
             throw ApiException.badRequest("Complete delivery address is required");
         }
+//        String pincode = address == null ? null : text(address, "pincode", "postal_code");
 
+// optional: defaults to HOME, accepts either spelling
+        String locationType = address == null
+                ? null
+                : text(address, "delivery_location_type", "deliveryLocationType");
+        locationType = (locationType == null || locationType.isBlank())
+                ? "HOME"
+                : locationType.trim().toUpperCase();
+
+        if (!LOCATION_TYPES.contains(locationType)) {
+            throw ApiException.badRequest("Invalid delivery location type");
+        }
         String password = request.password();
         if (password != null && !password.isEmpty() && password.length() < 8) {
             throw ApiException.badRequest("Password must be at least 8 characters");
@@ -199,6 +213,8 @@ public class AuthService {
         canonical.put("pincode", pincode);
         canonical.put("latitude", decimalText(address.get("latitude")));
         canonical.put("longitude", decimalText(address.get("longitude")));
+        canonical.put("location_accuracy", decimalText(address.get("location_accuracy")));
+        canonical.put("delivery_location_type", locationType);
         canonical.put("location_accuracy", decimalText(address.get("location_accuracy")));
         String addressJson;
         try {
@@ -258,8 +274,21 @@ public class AuthService {
                 .orElseThrow(() -> ApiException.badRequest(
                         "Registration session expired. Please request a new OTP."));
 
+        // Parse the stored address first: the phone number lives in this JSON.
+        JsonNode addr;
+        try {
+            addr = objectMapper.readTree(pending.getAddress());
+        } catch (JsonProcessingException e) {
+            throw ApiException.badRequest("Stored registration address is invalid");
+        }
+
         if (userRepository.existsByEmail(email)) {
             throw ApiException.badRequest("User already exists");
+        }
+
+        String phone = addr.path("phone").asText(null);
+        if (phone != null && (phone.isBlank() || "null".equals(phone))) {
+            phone = null;
         }
 
         User user = new User();
@@ -268,10 +297,9 @@ public class AuthService {
         user.setEmail(pending.getEmail());
         user.setPasswordHash(pending.getPasswordHash());
         user.setEmailVerified(true);
+        user.setPhone(phone);
         user.setStatus("active");
         user = userRepository.save(user);
-
-        JsonNode addr;
         try {
             addr = objectMapper.readTree(pending.getAddress());
         } catch (JsonProcessingException e) {
@@ -288,6 +316,12 @@ public class AuthService {
         address.setLongitude(decimalOrNull(addr.path("longitude")));
         address.setLocationAccuracy(decimalOrNull(addr.path("location_accuracy")));
         address.setIsDefault(true);
+
+        String locationType = addr.path("delivery_location_type").asText("HOME");
+        if (locationType == null || locationType.isBlank() || "null".equals(locationType)) {
+            locationType = "HOME";
+        }
+        address.setDeliveryLocationType(locationType.trim().toUpperCase());
         address = addressRepository.save(address);
 
         Role customerRole = roleRepository.findByRoleName("CUSTOMER")

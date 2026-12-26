@@ -4,10 +4,7 @@ package com.elvero.shop.service;
 import com.elvero.shop.dto.CustomerProductDTO;
 import com.elvero.shop.entity.*;
 
-import com.elvero.shop.repository.CategoryRepository;
-import com.elvero.shop.repository.ProductRepository;
-import com.elvero.shop.repository.SubcategoryRepository;
-import com.elvero.shop.repository.ProductVariantRepository;
+import com.elvero.shop.repository.*;
 
 import lombok.RequiredArgsConstructor;
 
@@ -43,8 +40,12 @@ public class CustomerProductService {
     private final SubcategoryRepository subcategoryRepository;
 
     private  final ProductRepository productRepository;
+    private final WishlistRepository wishlistRepository;
+    private final CartRepository cartRepository;
 
+    private final WishlistItemRepository wishlistItemRepository;
 
+    private final CartItemRepository cartItemRepository;
     // ==========================================
     // GET VARIANTS BY CATEGORY
     // ==========================================
@@ -52,9 +53,10 @@ public class CustomerProductService {
     public CustomerProductDTO.CustomerProductVariantsResponse getProductVariantsByCategory(
             Long categoryId,
             Integer page,
-            Integer limit
+            Integer limit,
+            Long userId,
+            String guestId
     ) {
-
         Category category = categoryRepository.findById(categoryId)
                 .orElseThrow(() ->
                         new ResponseStatusException(
@@ -71,7 +73,8 @@ public class CustomerProductService {
                         pageable
                 );
 
-        return buildVariantsResponse(variantIdPage);
+        return buildResponseForOwner(variantIdPage, userId, guestId, category.getId(),
+                null);
     }
 
 
@@ -82,7 +85,9 @@ public class CustomerProductService {
     public CustomerProductDTO.CustomerProductVariantsResponse getProductVariantsByProduct(
             Long productId,
             Integer page,
-            Integer limit
+            Integer limit,
+            Long userId,
+            String guestId
     ) {
 
         Product product = productRepository.findById(productId)
@@ -101,13 +106,25 @@ public class CustomerProductService {
                         pageable
                 );
 
-        return buildVariantsResponse(variantIdPage);
+        return buildResponseForOwner(
+                variantIdPage,
+                userId,
+                guestId,
+                product.getCategory() != null
+                        ? product.getCategory().getId()
+                        : null,
+                product.getSubcategory() != null
+                        ? product.getSubcategory().getId()
+                        : null
+        );
     }
 
     public CustomerProductDTO.CustomerProductVariantsResponse getProductVariantsBySubcategory(
             Long subcategoryId,
             Integer page,
-            Integer limit
+            Integer limit,
+            Long userId,
+            String guestId
     ) {
 
         Subcategory subcategory =
@@ -127,14 +144,106 @@ public class CustomerProductService {
                         pageable
                 );
 
-        return buildVariantsResponse(variantIdPage);
+        return buildResponseForOwner(
+                variantIdPage,
+                userId,
+                guestId,
+                null,
+                subcategory.getId()
+        );
     }
 
+    private CustomerProductDTO.CustomerProductVariantsResponse buildResponseForOwner(
+            Page<Long> variantIdPage,
+            Long userId,
+            String guestId,
+            Long categoryId,
+            Long subcategoryId
+    ) {
+        Long wishlistId = null;
+        Long cartId = null;
 
+        if (userId != null) {
+
+            wishlistId = wishlistRepository
+                    .findByUser_IdAndStatus(userId, "active")
+                    .map(Wishlist::getId)
+                    .orElse(null);
+
+            cartId = cartRepository
+                    .findFirstByUser_IdAndStatusOrderByIdDesc(userId, "active")
+                    .map(Cart::getId)
+                    .orElse(null);
+
+        } else if (guestId != null && !guestId.isBlank()) {
+
+            wishlistId = wishlistRepository
+                    .findByGuestIdAndStatus(guestId, "active")
+                    .map(Wishlist::getId)
+                    .orElse(null);
+
+            cartId = cartRepository
+                    .findFirstByGuestIdAndStatusOrderByIdDesc(guestId, "active")
+                    .map(Cart::getId)
+                    .orElse(null);
+        }
+
+        return buildVariantsResponse(
+                variantIdPage,
+                wishlistId,
+                cartId,
+                categoryId,
+                subcategoryId
+        );
+    }
     // ==========================================
     // CREATE PAGEABLE
     // ==========================================
+    private CustomerProductDTO.CustomerProductVariantsResponse buildVariantsResponse(
+            Page<Long> variantIdPage,
+            Long wishlistId,
+            Long cartId,
+            Long categoryId,
+            Long subcategoryId
+    ) {
 
+        List<Long> variantIds = variantIdPage.getContent();
+
+        List<ProductVariant> variants = variantIds.isEmpty()
+                ? Collections.emptyList()
+                : productVariantRepository.findVariantsWithProductAndImages(
+                variantIds
+        );
+
+        // Restore original pagination order
+        Map<Long, ProductVariant> variantMap =
+                variants.stream()
+                        .collect(Collectors.toMap(
+                                ProductVariant::getId,
+                                Function.identity()
+                        ));
+
+        // Map variants
+        List<CustomerProductDTO.CustomerProductVariantResponse> variantResponses =
+                variantIds.stream()
+                        .map(variantMap::get)
+                        .filter(Objects::nonNull)
+                        .map(variant -> mapVariantToResponse(
+                                variant,
+                                wishlistId,
+                                cartId
+                        ))
+                        .toList();
+
+        return new CustomerProductDTO.CustomerProductVariantsResponse(
+                categoryId,
+                subcategoryId,
+                variantResponses,
+                variantIdPage.getNumber() + 1,
+                variantIdPage.getTotalPages(),
+                variantIdPage.getTotalElements()
+        );
+    }
     private Pageable createPageable(
             Integer page,
             Integer limit
@@ -171,71 +280,7 @@ public class CustomerProductService {
 
     // ==========================================
     // BUILD VARIANTS RESPONSE
-    // ==========================================
-
-    private CustomerProductDTO.CustomerProductVariantsResponse buildVariantsResponse(
-            Page<Long> variantIdPage
-    ) {
-
-        List<Long> variantIds = variantIdPage.getContent();
-
-        List<ProductVariant> variants;
-
-        if (variantIds.isEmpty()) {
-
-            variants = Collections.emptyList();
-
-        } else {
-
-            variants =
-                    productVariantRepository.findVariantsWithProductAndImages(
-                            variantIds
-                    );
-        }
-
-
-        // Restore original pagination order
-
-        Map<Long, ProductVariant> variantMap =
-                variants.stream()
-                        .collect(
-                                Collectors.toMap(
-                                        ProductVariant::getId,
-                                        Function.identity()
-                                )
-                        );
-
-
-        // Map variants to DTO
-
-        List<CustomerProductDTO.CustomerProductVariantResponse> variantResponses =
-                variantIds.stream()
-                        .map(variantMap::get)
-                        .filter(Objects::nonNull)
-                        .map(this::mapVariantToResponse)
-                        .toList();
-
-
-        // Create pagination response
-
-        CustomerProductDTO.PaginationResponse pagination =
-                new CustomerProductDTO.PaginationResponse(
-                        variantIdPage.getNumber() + 1,
-                        variantIdPage.getSize(),
-                        variantIdPage.getTotalElements(),
-                        variantIdPage.getTotalPages(),
-                        variantIdPage.hasNext(),
-                        variantIdPage.hasPrevious()
-                );
-
-
-        // Return complete response
-
-        return new CustomerProductDTO.CustomerProductVariantsResponse(
-                variantResponses,
-                pagination
-        );
-    }
+    // =========================================
 
 
     // ==========================================
@@ -243,9 +288,31 @@ public class CustomerProductService {
     // ==========================================
 
     private CustomerProductDTO.CustomerProductVariantResponse mapVariantToResponse(
-            ProductVariant variant
+            ProductVariant variant, Long wishlistId,
+            Long cartId
     ) {
+        boolean wishlistSelected =
+                wishlistId != null &&
+                        wishlistItemRepository.existsByWishlist_IdAndVariant_Id(
+                                wishlistId,
+                                variant.getId()
+                        );
 
+        boolean bagSelected =
+                cartId != null &&
+                        cartItemRepository.findByCart_IdAndVariant_Id(
+                                cartId,
+                                variant.getId()
+                        ).isPresent();
+        System.out.println(
+                "Wishlist exists: " +
+                        wishlistItemRepository.existsByWishlist_IdAndVariant_Id(6L, 43L)
+        );
+
+        System.out.println(
+                "Cart exists: " +
+                        cartItemRepository.findByCart_IdAndVariant_Id(5L, 43L).isPresent()
+        );
         // Product mapping
 
         CustomerProductDTO.CustomerProductResponse productResponse = null;
@@ -280,7 +347,13 @@ public class CustomerProductService {
                           )
                           .map(this::mapImageToResponse)
                           .toList();
-
+        System.out.println("========== VARIANT SELECTION DEBUG ==========");
+        System.out.println("Variant ID: " + variant.getId());
+        System.out.println("Wishlist ID: " + wishlistId);
+        System.out.println("Cart ID: " + cartId);
+        System.out.println("Wishlist selected: " + wishlistSelected);
+        System.out.println("Bag selected: " + bagSelected);
+        System.out.println("=============================================");
 
         // Return variant DTO
 
@@ -295,7 +368,8 @@ public class CustomerProductService {
                 variant.getColor(),
 
                 variant.getFit(),
-
+                wishlistSelected,
+                bagSelected,
                 variant.getPrice(),
 
                 variant.getSalePrice(),

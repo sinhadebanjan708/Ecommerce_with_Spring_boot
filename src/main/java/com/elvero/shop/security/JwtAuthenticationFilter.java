@@ -50,7 +50,9 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     ) throws ServletException, IOException {
 
         String header = request.getHeader("Authorization");
-
+        System.out.println(request.getMethod() + " " + request.getRequestURI()
+                + " | has header: " + (header != null)
+                + " | length: " + (header == null ? 0 : header.length()));
         if (header != null && header.startsWith("Bearer ")) {
 
             String token = header.substring(7).trim();

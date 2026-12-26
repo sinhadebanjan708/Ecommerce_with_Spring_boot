@@ -37,8 +37,13 @@ public class Address extends Timestamped {
     @Column(name = "pincode", length = 20, nullable = false)
     private String pincode;
 
-    @Column(name = "delivery_location_type", length = 20, nullable = false)
-    private String deliveryLocationType;
+    @Column(name = "delivery_location_type", nullable = false, length = 20)
+    private String deliveryLocationType = "HOME";
+
+    public String getDeliveryLocationType() { return deliveryLocationType; }
+    public void setDeliveryLocationType(String deliveryLocationType) {
+        this.deliveryLocationType = deliveryLocationType;
+    }
 
     @Column(name = "is_default", nullable = false)
     private Boolean isDefault = false;
@@ -51,4 +56,6 @@ public class Address extends Timestamped {
 
     @Column(name = "location_accuracy", precision = 10, scale = 2)
     private BigDecimal locationAccuracy;
+
+
 }

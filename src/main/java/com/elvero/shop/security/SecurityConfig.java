@@ -90,9 +90,19 @@ public class SecurityConfig {
                                 BASE + "/customer/cart/**"
                         ).permitAll()
                         .requestMatchers(
+                                HttpMethod.PUT,
+                                BASE +
+                                        "/customer/cart",
+                                BASE + "/customer/cart/**"
+                        ).permitAll()
+                        .requestMatchers(
                                 HttpMethod.DELETE,
                                 BASE +
                                         "/customer/cart",
+                                BASE + "/customer/cart/**"
+                        ).permitAll()
+                        .requestMatchers(
+                                HttpMethod.POST,
                                 BASE + "/customer/cart/**"
                         ).permitAll()
                         // Guest + authenticated customer wishlist APIs
