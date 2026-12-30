@@ -19,6 +19,7 @@ public record AddressCreateRequest(
         String city,
 
         @NotBlank(message = "Delivery Location is required")
+        @JsonProperty("delivery_location_type")
         String deliveryLocationType,
 
         String state,

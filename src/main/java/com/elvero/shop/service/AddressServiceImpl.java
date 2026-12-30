@@ -1,4 +1,4 @@
-package com.elvero.shop.service.impl;
+package com.elvero.shop.service;
 
 import com.elvero.shop.dto.AddressCreateRequest;
 import com.elvero.shop.dto.AddressDto;
@@ -164,7 +164,13 @@ public class AddressServiceImpl implements AddressService {
         if (request.pincode() != null) {
             address.setPincode(request.pincode());
         }
+        if (request.deliveryLocationType() != null
+                && !request.deliveryLocationType().isBlank()) {
 
+            address.setDeliveryLocationType(
+                    request.deliveryLocationType().trim()
+            );
+        }
         if (request.latitude() != null) {
             address.setLatitude(request.latitude());
         }

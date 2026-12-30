@@ -194,8 +194,12 @@ public class CheckoutService {
 
             orderLines.add(line);
             totalAmount = totalAmount.add(lineTotal);
-        }
 
+
+        }
+        // Add delivery charge once per order
+            BigDecimal deliveryCharge = new BigDecimal("58.50");
+            totalAmount = totalAmount.add(deliveryCharge);
         // 5. Overall delivery date = latest item delivery date.
         LocalDateTime orderExpectedDeliveryDate =
                 orderLines.stream()

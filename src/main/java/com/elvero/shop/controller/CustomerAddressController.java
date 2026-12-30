@@ -102,7 +102,10 @@ public class CustomerAddressController {
     ) {
 
         Long userId = getAuthenticatedUserId(authentication);
-
+        System.out.println(
+                "Delivery Location Type: "
+                        + request.deliveryLocationType()
+        );
         Map<String, Object> result =
                 addressService.updateAddress(userId, addressId, request);
 

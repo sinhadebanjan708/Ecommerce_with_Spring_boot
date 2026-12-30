@@ -38,7 +38,7 @@ public class Address extends Timestamped {
     private String pincode;
 
     @Column(name = "delivery_location_type", nullable = false, length = 20)
-    private String deliveryLocationType = "HOME";
+    private String deliveryLocationType;
 
     public String getDeliveryLocationType() { return deliveryLocationType; }
     public void setDeliveryLocationType(String deliveryLocationType) {

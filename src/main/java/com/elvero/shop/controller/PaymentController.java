@@ -12,7 +12,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
-@RequestMapping("/api/customer/payments")
+@RequestMapping("/api/ecommerce/customer/payments")
 @RequiredArgsConstructor
 @PreAuthorize("hasRole('CUSTOMER')")
 public class PaymentController {
@@ -25,7 +25,6 @@ public class PaymentController {
             @AuthenticationPrincipal AuthenticatedUser user,
             @RequestBody PaymentDtos.CreateRazorpayOrderRequest request
     ) {
-
         PaymentDtos.CreateRazorpayOrderResponse response =
                 paymentService.createPaymentOrder(
                         user.userId(),

@@ -19,6 +19,7 @@ public record AddressUpdateRequest(
 
         BigDecimal latitude,
 
+        @JsonProperty("delivery_location_type")
         String deliveryLocationType,
 
         BigDecimal longitude,
